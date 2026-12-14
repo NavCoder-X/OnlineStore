@@ -73,4 +73,10 @@ public class Pagamento {
             throw new IllegalArgumentException("Stato non valido");
         this.stato = stato;
     }
+
+    @Override
+    public String toString() {
+        // stampa idPagamento , nome cliente e totale
+        return "%-6d | %-20s | %-8s$".formatted(idPagamento,ordine.getCliente().getNome(),importo);
+    }
 }

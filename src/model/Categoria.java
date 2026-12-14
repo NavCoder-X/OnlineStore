@@ -23,7 +23,7 @@ public class Categoria {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof Categoria categoria)) return false;
-        return Objects.equals(tipo, categoria.tipo);
+        return Objects.equals(tipo.toLowerCase(), categoria.tipo.toLowerCase());
     }
 
     @Override

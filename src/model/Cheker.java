@@ -4,14 +4,14 @@ import java.util.regex.Pattern;
 
 public class Cheker {
     // mail [nome] . [qualcosa] @ [dominio] . [qualcosa] . [domain tipo .com . yahoo ecc](>=2)
-    String EMAIL_REGEX = "^[_A-Za-z0-9-\\+]+(\\.[_A-Za-z0-9-]+)*@"
+    private static final String EMAIL_REGEX = "^[_A-Za-z0-9-\\+]+(\\.[_A-Za-z0-9-]+)*@"
             + "[A-Za-z0-9-]+(\\.[A-Za-z0-9]+)*(\\.[A-Za-z]{2,})$";
 
-    String TELEFONO_REGEX = "^\\+?[0-9]{8,15}$";
+    private static final String TELEFONO_REGEX = "^\\+?[0-9]{8,15}$";
 
-    String CF_REGEX = "^[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]";
+    private static final String CF_REGEX = "^[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]";
 
-    String IVA_REGEX = "[0-9]{11}";
+    private static final String IVA_REGEX = "[0-9]{11}";
 
     private static boolean validate(String input, String regex) {
         Pattern pattern = Pattern.compile(regex);
@@ -26,7 +26,7 @@ public class Cheker {
 
     public boolean validCodiceFiscale(String codiceFiscale){
         if(codiceFiscale == null || codiceFiscale.isBlank()) return false;
-        codiceFiscale = codiceFiscale.trim();
+        codiceFiscale = codiceFiscale.trim().toUpperCase();
         return validate(codiceFiscale,CF_REGEX);
     }
 
