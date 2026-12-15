@@ -24,8 +24,11 @@ public class Prodotto {
 
     public Prodotto(int idProdotto,String nome, String marca, String descrizione, int quantita, BigDecimal prezzo, Categoria categoria){
         this(nome,marca,descrizione,quantita,prezzo,categoria);
+        setIdProdotto(idProdotto);
+    }
 
-        if(idProdotto <= 0)
+    public void setIdProdotto(int idProdotto) {
+        if(idProdotto < 0)
             throw new IllegalArgumentException("idProdotto non valido");
         this.idProdotto = idProdotto;
     }

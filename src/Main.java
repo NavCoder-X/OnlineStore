@@ -1,11 +1,16 @@
+import dao.CategoriaDAO;
+import dao.ProdottoDAO;
+import database.DatabaseAccess;
 import model.*;
 
+import java.awt.dnd.DropTarget;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 
 class Main{
     public static void main(String[] args) {
-        Categoria c = new Categoria("Elettronica");
+        Categoria c = new Categoria("Gpu");
         Prodotto px = new Prodotto(1,"boh","boh","boh",2,new BigDecimal("899.99"),c);
         Cliente cx = new Cliente("Navjot","Singh", LocalDate.now(),"AAAAAA12A12A123Z","navjot.singh@gmail.com","393384840035","passHash");
         Fornitore f = new Fornitore(1,"boh","12345678901","1234567890","mail.falsa@gmail.com","Valle del anello");
@@ -14,14 +19,50 @@ class Main{
         DettaglioOrdine d = new DettaglioOrdine(1, px, 2, new BigDecimal("899.99"), o);
         DettaglioFornitore df = new DettaglioFornitore(1,f,new BigDecimal("899.99"),px);
         Pagamento p = new Pagamento(1,LocalDate.now().atStartOfDay(),BigDecimal.valueOf(100),METODO_PAGAMENTO.CARTA,STATO_PAGAMENTO.COMPLETATO,o);
-        System.out.println(c);
-        System.out.println(px);
-        System.out.println(cx);
-        System.out.println(f);
-        System.out.println(py);
-        System.out.println(o);
-        System.out.println(d);
-        System.out.println(df);
-        System.out.println(p);
+
+        try(DatabaseAccess da = new DatabaseAccess()){
+
+            ProdottoDAO prodottoDAO = new ProdottoDAO(da.getConnection());
+            try {
+                prodottoDAO.inserici(px);
+                System.out.println("Inserimento prodotto: avvenuto.");
+            } catch (Exception e) {
+                System.out.println("Inserimento prodotto: non avvenuto. " + e.getMessage());
+            }
+
+            try {
+                ArrayList<Prodotto> prodottiTrovati = prodottoDAO.find(px.getNome(), "Nome");
+                if (prodottiTrovati == null || prodottiTrovati.isEmpty()) {
+                    System.out.println("Ricerca prodotto: avvenuta, nessun risultato trovato.");
+                } else {
+                    System.out.println("Ricerca prodotto: avvenuta, trovati " + prodottiTrovati.size() + " prodotti.");
+                    for (Prodotto prodotto : prodottiTrovati) {
+                        System.out.println(prodotto);
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Ricerca prodotto: non avvenuta. " + e.getMessage());
+            }
+
+            try {
+                px.setNome("boh2");
+                prodottoDAO.update(px);
+                System.out.println("Aggiornamento prodotto: avvenuto.");
+            } catch (Exception e) {
+                System.out.println("Aggiornamento prodotto: non avvenuto. " + e.getMessage());
+            }
+
+            try {
+                prodottoDAO.elimina(px);
+                System.out.println("Eliminazione prodotto: avvenuta.");
+            } catch (Exception e) {
+                System.out.println("Eliminazione prodotto: non avvenuta. " + e.getMessage());
+            }
+
+        } catch (Exception e) {
+            System.out.println("Errore nella connessione al database: " + e.getMessage());
+        }
+
+
     }
 }
