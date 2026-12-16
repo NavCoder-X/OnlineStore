@@ -89,7 +89,7 @@ public class ProdottoDAO {
 
     public ArrayList<Prodotto> listProdotti(){
         String sql = """
-                SELECT idProdotto, Nome, Marca, Descrizione, Quantita, Prezzo, Tipo
+                SELECT IDProdotto, Nome, Marca, Descrizione, Quantita, Prezzo, Tipo
                 FROM Prodotto
                 ORDER BY Nome
                 """;
@@ -129,29 +129,8 @@ public class ProdottoDAO {
         }
     }
 
-    public Prodotto find(int idProdotto){
-        String sql = """
-                SELECT idProdotto, Nome, Marca, Descrizione, Quantita, Prezzo, Tipo
-                FROM Prodotto
-                WHERE idProdotto = ?
-                """;
-
-        try(PreparedStatement ps = connection.prepareStatement(sql)){
-            ps.setInt(1,idProdotto);
-            ResultSet rs = ps.executeQuery();
-            if(rs.next()){
-                return mappaResultSet(rs);
-            }else{
-                return null;
-            }
-        }catch (Exception e){
-            e.printStackTrace();
-            return null;
-        }
-    }
-
     public ArrayList<Prodotto> find(String attribute,String tipo){
-        // tipo puo essere "Nome", "Marca", "Descrizione", "Quantita", "Prezzo", "Tipo"
+        // tipo puo essere "Nome", "Marca", "Descrizione", "Quantita", "Prezzo", "Tipo" funziona anche per idProdtto passato per string
         String sql = """
                 SELECT idProdotto, Nome, Marca, Descrizione, Quantita, Prezzo, Tipo
                 FROM Prodotto

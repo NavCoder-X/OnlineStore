@@ -30,4 +30,5 @@ public class Categoria {
     public int hashCode() {
         return Objects.hashCode(tipo.toLowerCase());
     }
+
 }

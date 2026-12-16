@@ -11,9 +11,7 @@ public class Fornitore {
     private static Cheker cheker = new Cheker();
 
     public Fornitore(int idFornitore, String ragioneSociale, String IVA, String telefono, String email, String indirizzo) {
-        if(idFornitore < 0)
-            throw new IllegalArgumentException("IdFornitore non valido");
-        this.idFornitore = idFornitore;
+        setIdFornitore(idFornitore);
         setRagioneSociale(ragioneSociale);
         setIVA(IVA);
         setTelefono(telefono);
@@ -85,4 +83,9 @@ public class Fornitore {
         return "%-6d | %-20s | %-20s ".formatted(idFornitore,telefono,email);
     }
 
+    public void setIdFornitore(int idFornitore) {
+        if(idFornitore < 0)
+            throw new IllegalArgumentException("IdFornitore non valido");
+        this.idFornitore = idFornitore;
+    }
 }

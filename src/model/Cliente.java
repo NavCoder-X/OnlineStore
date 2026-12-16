@@ -26,8 +26,12 @@ public class Cliente {
 
     public Cliente(int idCliente,String nome, String cognome,LocalDate dataRegistrazione, String codiceFiscale, String email, String telefono, String passwordHash) {
         this(nome,cognome,dataRegistrazione,codiceFiscale,email,telefono,passwordHash);
-        if(idCliente <= 0)
-            throw new IllegalArgumentException("idCliente non valido");
+        setIdCliente(idCliente);
+    }
+
+    public void setIdCliente(int idCliente){
+        if(idCliente < 0)
+            throw new IllegalArgumentException("Id cliente non valido");
         this.idCliente = idCliente;
     }
 

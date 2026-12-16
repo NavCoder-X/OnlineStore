@@ -1,4 +1,6 @@
 import dao.CategoriaDAO;
+import dao.ClienteDAO;
+import dao.FornitoreDAO;
 import dao.ProdottoDAO;
 import database.DatabaseAccess;
 import model.*;
@@ -22,21 +24,29 @@ class Main{
 
         try(DatabaseAccess da = new DatabaseAccess()){
 
-            ProdottoDAO prodottoDAO = new ProdottoDAO(da.getConnection());
+            ClienteDAO clienteDAO = new ClienteDAO(da.getConnection());
             try {
-                prodottoDAO.inserici(px);
+                clienteDAO.inserisci(cx);
                 System.out.println("Inserimento prodotto: avvenuto.");
             } catch (Exception e) {
                 System.out.println("Inserimento prodotto: non avvenuto. " + e.getMessage());
             }
 
             try {
-                ArrayList<Prodotto> prodottiTrovati = prodottoDAO.find(px.getNome(), "Nome");
+                cx.setNome("Sikibidi");
+                clienteDAO.update(cx);
+                System.out.println("Aggiornamento prodotto: avvenuto.");
+            } catch (Exception e) {
+                System.out.println("Aggiornamento prodotto: non avvenuto. " + e.getMessage());
+            }
+
+            try {
+                ArrayList<Cliente> prodottiTrovati = clienteDAO.find(String.valueOf(cx.getIdCliente()), "IDCliente");
                 if (prodottiTrovati == null || prodottiTrovati.isEmpty()) {
                     System.out.println("Ricerca prodotto: avvenuta, nessun risultato trovato.");
                 } else {
                     System.out.println("Ricerca prodotto: avvenuta, trovati " + prodottiTrovati.size() + " prodotti.");
-                    for (Prodotto prodotto : prodottiTrovati) {
+                    for (var prodotto : prodottiTrovati) {
                         System.out.println(prodotto);
                     }
                 }
@@ -44,16 +54,9 @@ class Main{
                 System.out.println("Ricerca prodotto: non avvenuta. " + e.getMessage());
             }
 
-            try {
-                px.setNome("boh2");
-                prodottoDAO.update(px);
-                System.out.println("Aggiornamento prodotto: avvenuto.");
-            } catch (Exception e) {
-                System.out.println("Aggiornamento prodotto: non avvenuto. " + e.getMessage());
-            }
 
             try {
-                prodottoDAO.elimina(px);
+                clienteDAO.elimina(cx);
                 System.out.println("Eliminazione prodotto: avvenuta.");
             } catch (Exception e) {
                 System.out.println("Eliminazione prodotto: non avvenuta. " + e.getMessage());
