@@ -30,8 +30,20 @@ public class Pagamento {
         return idPagamento;
     }
 
+    public void setIdPagamento(int idPagamento) {
+        if (idPagamento < 0)
+            throw new IllegalArgumentException("idPagamento non valido");
+        this.idPagamento = idPagamento;
+    }
+
     public LocalDateTime getTimeStamp() {
         return timeStamp;
+    }
+
+    public void setTimeStamp(LocalDateTime timeStamp) {
+        if (timeStamp == null)
+            throw new IllegalArgumentException("TimeStamp non valido");
+        this.timeStamp = timeStamp;
     }
 
     public BigDecimal getImporto() {

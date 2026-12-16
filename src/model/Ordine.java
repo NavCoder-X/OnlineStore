@@ -33,9 +33,7 @@ public class Ordine {
             throw new IllegalArgumentException("Stato non valido");
         this.stato = stato;
         setCliente(cliente);
-        if(idOrdine <= 0)
-            throw new IllegalArgumentException("idOrdine non valido");
-        this.idOrdine = idOrdine;
+        setIdOrdine(idOrdine);
     }
 
     public int getIdOrdine() {
@@ -44,6 +42,12 @@ public class Ordine {
 
     public LocalDateTime getTimeStamp() {
         return timeStamp;
+    }
+
+    public void setTimeStamp(LocalDateTime timeStamp) {
+        if (timeStamp == null)
+            throw new IllegalArgumentException("TimeStamp non valido");
+        this.timeStamp = timeStamp;
     }
 
     public BigDecimal getPrezzoTot() {
@@ -85,5 +89,12 @@ public class Ordine {
     public String toString() {
         // stampa idOrdine, prezzoTot, stato
         return "%-6d | %-7s$ | %-15s".formatted(idOrdine,prezzoTot.toPlainString(), stato);
+    }
+
+    public void setIdOrdine(int idOrdine) {
+        if(idOrdine < 0)
+            throw new IllegalArgumentException("IDOrdine non valido");
+
+        this.idOrdine = idOrdine;
     }
 }

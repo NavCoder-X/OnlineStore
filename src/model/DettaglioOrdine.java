@@ -19,13 +19,17 @@ public class DettaglioOrdine {
     public DettaglioOrdine(int idDettaglioOrdine, Prodotto prodotto,int quantita, BigDecimal prezzoUnitario,Ordine ordine) {
         this(prodotto,quantita,prezzoUnitario,ordine);
 
-        if(idDettaglioOrdine < 0)
-            throw new IllegalArgumentException("idDettaglioOrdine non valido");
-        this.idDettaglioOrdine = idDettaglioOrdine;
+        setIdDettaglioOrdine(idDettaglioOrdine);
     }
 
     public int getIdDettaglioOrdine() {
         return idDettaglioOrdine;
+    }
+
+    public void setIdDettaglioOrdine(int idDettaglioOrdine) {
+        if (idDettaglioOrdine < 0)
+            throw new IllegalArgumentException("idDettaglioOrdine non valido");
+        this.idDettaglioOrdine = idDettaglioOrdine;
     }
 
     public int getQuantita() {

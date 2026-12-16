@@ -9,9 +9,7 @@ public class DettaglioFornitore {
     private Prodotto prodotto;
 
     public DettaglioFornitore(int idDettaglioFornitore, Fornitore fornitore, BigDecimal prezzoFornito, Prodotto prodotto) {
-        if(idDettaglioFornitore < 0)
-            throw new IllegalArgumentException("IdDettaglioFornitore non valido");
-        this.idDettaglioFornitore = idDettaglioFornitore;
+        setIdDettaglioFornitore(idDettaglioFornitore);
         setPrezzoFornito(prezzoFornito);
         setFornitore(fornitore);
         setProdotto(prodotto);
@@ -59,5 +57,11 @@ public class DettaglioFornitore {
     public String toString() {
         // stampa prodotto prezzo
         return "%-15s | %-7s$ ".formatted(prodotto.getNome(),prezzoFornito.toPlainString());
+    }
+
+    public void setIdDettaglioFornitore(int idDettaglioFornitore) {
+        if(idDettaglioFornitore < 0)
+            throw new IllegalArgumentException("IdDettaglioFornitore non valido");
+        this.idDettaglioFornitore = idDettaglioFornitore;
     }
 }

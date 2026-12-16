@@ -108,4 +108,5 @@ public class Cliente {
         // stampa codiceFiscale , nome , cognome , email
         return "%-20s | %-20s | %-20s | %-20s".formatted(codiceFiscale,nome,cognome,email);
     }
+
 }

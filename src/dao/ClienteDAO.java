@@ -1,36 +1,51 @@
 package dao;
 
-import com.sun.management.UnixOperatingSystemMXBean;
 import model.Cliente;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Map;
 
 public class ClienteDAO {
-    private Connection connection;
+    private final Connection connection;
+    private static final Map<String, String> COLONNE_RICERCA = Map.of(
+            "idcliente", "IDCliente",
+            "nome", "Nome",
+            "cognome", "Cognome",
+            "cf", "CF",
+            "email", "Email",
+            "telefono", "Telefono",
+            "password", "`password`",
+            "dataregistrazione", "DataRegistrazione"
+    );
 
-    public ClienteDAO(Connection connection){
-        if(connection == null)
-            throw new IllegalArgumentException("Conessione non valida");
-
+    public ClienteDAO(Connection connection) throws SQLException {
+        if (connection == null || connection.isClosed()) {
+            throw new IllegalArgumentException("Connessione non valida");
+        }
         this.connection = connection;
     }
 
     public Cliente mappaResultSet(ResultSet rs) throws SQLException {
-        int idCliente = rs.getInt(1);
-        String nome = rs.getString(2);
-        String cognome = rs.getString(3);
-        String codiceFiscale = rs.getString(4);
-        String email = rs.getString(5);
-        String telefono = rs.getString(6);
-        String passwordHash = rs.getString(7);
-        Date dataRegistrazione = rs.getDate(8);
-        LocalDate data = dataRegistrazione.toLocalDate();
-        return new Cliente(idCliente,nome,cognome,data,codiceFiscale,email,telefono,passwordHash);
+        int idCliente = rs.getInt("IDCliente");
+        String nome = rs.getString("Nome");
+        String cognome = rs.getString("Cognome");
+        String codiceFiscale = rs.getString("CF");
+        String email = rs.getString("Email");
+        String telefono = rs.getString("Telefono");
+        String passwordHash = rs.getString("password");
+        Date dataRegistrazione = rs.getDate("DataRegistrazione");
+        LocalDate data = dataRegistrazione == null ? null : dataRegistrazione.toLocalDate();
+        return new Cliente(idCliente, nome, cognome, data, codiceFiscale, email, telefono, passwordHash);
     }
 
-    public void riempiPreaparedStatement(PreparedStatement ps, Cliente cliente) throws SQLException {
+    public void riempiPreparedStatement(PreparedStatement ps, Cliente cliente) throws SQLException {
         ps.setString(1, cliente.getNome());
         ps.setString(2, cliente.getCognome());
         ps.setString(3, cliente.getCodiceFiscale());
@@ -40,112 +55,87 @@ public class ClienteDAO {
     }
 
     public boolean inserisci(Cliente cliente) throws SQLException {
-        if(cliente == null) return false;
+        if (cliente == null) return false;
 
         String sql = """
-                INSERT INTO Cliente(Nome,Cognome,CF,Email,Telefono,password)
-                VALUES (?,?,?,?,?,?)
+                INSERT INTO Cliente (Nome, Cognome, CF, Email, Telefono, `password`)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """;
+        try (PreparedStatement ps = connection.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+            riempiPreparedStatement(ps, cliente);
+            if (ps.executeUpdate() == 0) return false;
 
-        try(PreparedStatement ps = connection.prepareStatement(sql,PreparedStatement.RETURN_GENERATED_KEYS)){
-            riempiPreaparedStatement(ps,cliente);
-            int rowsAffected = ps.executeUpdate();
-            if(rowsAffected > 0){
-                try(ResultSet rs = ps.getGeneratedKeys()){
-                    if(rs.next()){
-                        cliente.setIdCliente(rs.getInt(1));
-                        return true;
-                    }
-                }
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (!rs.next()) return false;
+                cliente.setIdCliente(rs.getInt(1));
+                return true;
             }
-            return false;
-        }catch (Exception e){
-            e.printStackTrace();
-            return false;
         }
     }
 
-    public boolean elimina(Cliente cliente){
-        if(cliente == null) return false;
+    public boolean elimina(int idCliente) throws SQLException {
+        if (idCliente <= 0) return false;
 
-        String sql = """
-        DELETE FROM Cliente WHERE IDCliente = ?
-        """;
-
-        try(PreparedStatement ps = connection.prepareStatement(sql)){
-            ps.setInt(1,cliente.getIdCliente());
-            int rowsAffected = ps.executeUpdate();
-            return rowsAffected > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
+        String sql = "DELETE FROM Cliente WHERE IDCliente = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idCliente);
+            return ps.executeUpdate() > 0;
         }
     }
 
-    public ArrayList<Cliente> listClienti(){
-        String sql = """
-                SELECT * FROM Cliente ORDER BY Nome
-                """;
-
-        try(PreparedStatement ps = connection.prepareStatement(sql)){
-            ResultSet rs = ps.executeQuery();
-            ArrayList<Cliente> clienti = new ArrayList<>();
-
-            while(rs.next()){
-                Cliente cliente = mappaResultSet(rs);
-                clienti.add(cliente);
-            }
-            return clienti;
-        }catch (Exception e){
-            e.printStackTrace();
-            return null;
-        }
+    public ArrayList<Cliente> listClienti() throws SQLException {
+        String sql = "SELECT * FROM Cliente ORDER BY Nome, Cognome";
+        return eseguiRicerca(sql, null, null);
     }
 
     public boolean update(Cliente cliente) throws SQLException {
-        if(cliente == null || connection.isClosed()) return false;
+        if (cliente == null || cliente.getIdCliente() <= 0) return false;
 
         String sql = """
                 UPDATE Cliente
-                SET Nome = ? , Cognome = ? , CF = ? , Email = ? , Telefono = ? , password = ?, DataRegistrazione = ?
+                SET Nome = ?, Cognome = ?, CF = ?, Email = ?, Telefono = ?, `password` = ?,
+                    DataRegistrazione = ?
                 WHERE IDCliente = ?
                 """;
-
-        try(PreparedStatement ps = connection.prepareStatement(sql)){
-            riempiPreaparedStatement(ps,cliente);
-            ps.setDate(7,Date.valueOf(cliente.getDataRegistrazione()));
-            ps.setInt(8,cliente.getIdCliente());
-
-            int rowsAffected = ps.executeUpdate();
-            return rowsAffected > 0;
-        }catch (Exception e){
-            e.printStackTrace();
-            return false;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            riempiPreparedStatement(ps, cliente);
+            ps.setDate(7, Date.valueOf(cliente.getDataRegistrazione()));
+            ps.setInt(8, cliente.getIdCliente());
+            return ps.executeUpdate() > 0;
         }
     }
 
-    public ArrayList<Cliente> find(String attribute,String tipo){
-        String sql = """
-                SELECT * FROM Cliente
-                WHERE %s = ?
-                """;
-
-        sql = sql.formatted(tipo);
-
-        ArrayList<Cliente> clienti = new ArrayList<>();
-        try(PreparedStatement ps = connection.prepareStatement(sql)){
-            ps.setString(1,attribute);
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()){
-                Cliente cliente = mappaResultSet(rs);
-                clienti.add(cliente);
-            }
-
-            return clienti;
-        }catch (Exception e){
-            e.printStackTrace();
-            return null;
+    public ArrayList<Cliente> find(String attribute, String tipo) throws SQLException {
+        if (attribute == null || tipo == null) {
+            throw new IllegalArgumentException("Valore e colonna di ricerca sono obbligatori");
         }
+        String colonna = COLONNE_RICERCA.get(tipo.toLowerCase(Locale.ROOT));
+        if (colonna == null) {
+            throw new IllegalArgumentException("Colonna di ricerca Cliente non valida: " + tipo);
+        }
+        String sql = "SELECT * FROM Cliente WHERE " + colonna + " = ?";
+        return eseguiRicerca(sql, attribute, null);
+    }
+
+    public Cliente findById(int idCliente) throws SQLException {
+        if (idCliente <= 0) return null;
+        ArrayList<Cliente> risultati = eseguiRicerca(
+                "SELECT * FROM Cliente WHERE IDCliente = ?", null, idCliente);
+        return risultati.isEmpty() ? null : risultati.get(0);
+    }
+
+    private ArrayList<Cliente> eseguiRicerca(String sql, String valore, Integer id) throws SQLException {
+        ArrayList<Cliente> clienti = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            if (id != null) ps.setInt(1, id);
+            else if (valore != null) ps.setString(1, valore);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    clienti.add(mappaResultSet(rs));
+                }
+            }
+        }
+        return clienti;
     }
 }
