@@ -140,7 +140,8 @@ public class OrdineDAO {
     }
 
     public ArrayList<Ordine> listOrdini() throws SQLException {
-        return eseguiRicerca("SELECT * FROM Ordine ORDER BY Time_stamp DESC, IDOrdine DESC", null, null);
+        return eseguiRicerca(selectOrdiniConCliente()
+                + " ORDER BY o.Time_stamp DESC, o.IDOrdine DESC", null, null);
     }
 
     public ArrayList<Ordine> find(String attribute, String tipo) throws SQLException {
@@ -151,13 +152,14 @@ public class OrdineDAO {
         if (colonna == null) {
             throw new IllegalArgumentException("Colonna di ricerca Ordine non valida: " + tipo);
         }
-        return eseguiRicerca("SELECT * FROM Ordine WHERE " + colonna + " = ?", attribute, null);
+        return eseguiRicerca(selectOrdiniConCliente() + " WHERE o." + colonna + " = ?",
+                attribute, null);
     }
 
     public Ordine findById(int idOrdine) throws SQLException {
         if (idOrdine <= 0) return null;
         ArrayList<Ordine> risultati = eseguiRicerca(
-                "SELECT * FROM Ordine WHERE IDOrdine = ?", null, idOrdine);
+                selectOrdiniConCliente() + " WHERE o.IDOrdine = ?", null, idOrdine);
         return risultati.isEmpty() ? null : risultati.get(0);
     }
 
@@ -169,15 +171,65 @@ public class OrdineDAO {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ordini.add(mappaResultSet(rs));
+                    ordini.add(mappaResultSetConCliente(rs));
                 }
             }
         }
         return ordini;
     }
 
+    private static String selectOrdiniConCliente() {
+        return """
+                SELECT o.IDOrdine, o.Stato, o.Time_stamp, o.PrezzoTot,
+                       c.IDCliente AS C_IDCliente, c.Nome AS C_Nome,
+                       c.Cognome AS C_Cognome, c.CF AS C_CF,
+                       c.Email AS C_Email, c.Telefono AS C_Telefono,
+                       c.`password` AS C_Password, c.DataRegistrazione AS C_DataRegistrazione
+                FROM Ordine o
+                JOIN Cliente c ON c.IDCliente = o.IDCliente
+                """;
+    }
+
+    private Ordine mappaResultSetConCliente(ResultSet rs) throws SQLException {
+        java.sql.Date dataRegistrazione = rs.getDate("C_DataRegistrazione");
+        Cliente cliente = new Cliente(
+                rs.getInt("C_IDCliente"),
+                rs.getString("C_Nome"),
+                rs.getString("C_Cognome"),
+                dataRegistrazione == null ? null : dataRegistrazione.toLocalDate(),
+                rs.getString("C_CF"),
+                rs.getString("C_Email"),
+                rs.getString("C_Telefono"),
+                rs.getString("C_Password")
+        );
+        java.sql.Timestamp timestamp = rs.getTimestamp("Time_stamp");
+        if (timestamp == null) {
+            throw new SQLException("Timestamp mancante per l'ordine " + rs.getInt("IDOrdine"));
+        }
+        return new Ordine(
+                rs.getInt("IDOrdine"),
+                cliente,
+                rs.getBigDecimal("PrezzoTot"),
+                STATO.valueOf(rs.getString("Stato").replace(' ', '_').toUpperCase(Locale.ROOT)),
+                timestamp.toLocalDateTime()
+        );
+    }
+
     private static String valoreSql(STATO stato) {
         return stato.name().replace('_', ' ').charAt(0)
                 + stato.name().replace('_', ' ').substring(1).toLowerCase(Locale.ROOT);
+    }
+
+    public Ordine findByIdForUpdate(int idOrdine) throws SQLException {
+        if (idOrdine <= 0) return null;
+        String sql = selectOrdiniConCliente() + " WHERE o.IDOrdine = ? FOR UPDATE";
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idOrdine);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mappaResultSetConCliente(rs);
+                return null;
+            }
+        }
     }
 }

@@ -110,10 +110,42 @@ public class DettaglioFornitoreDAO {
 
     public ArrayList<DettaglioFornitore> listDettaglioFornitore() throws SQLException {
         return eseguiRicerca(
-                "SELECT * FROM DettaglioFornitore ORDER BY PrezzoFornito, IDDettaglioFornitore",
+                selectDettagliConEntita()
+                        + " ORDER BY df.PrezzoFornito, df.IDDettaglioFornitore",
                 null,
                 null
         );
+    }
+
+    public DettaglioFornitore findByFornitoreAndProdotto(int idFornitore, int idProdotto)
+            throws SQLException {
+        if (idFornitore <= 0 || idProdotto <= 0) return null;
+        String sql = """
+                SELECT * FROM DettaglioFornitore
+                WHERE IDFornitore = ? AND IDProdotto = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idFornitore);
+            ps.setInt(2, idProdotto);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mappaResultSet(rs) : null;
+            }
+        }
+    }
+
+    public boolean existsAssociazione(int idFornitore, int idProdotto) throws SQLException {
+        if (idFornitore <= 0 || idProdotto <= 0) return false;
+        String sql = """
+                SELECT 1 FROM DettaglioFornitore
+                WHERE IDFornitore = ? AND IDProdotto = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idFornitore);
+            ps.setInt(2, idProdotto);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
     public ArrayList<DettaglioFornitore> find(String attribute, String tipo) throws SQLException {
@@ -126,7 +158,7 @@ public class DettaglioFornitoreDAO {
                     "Colonna di ricerca DettaglioFornitore non valida: " + tipo);
         }
         return eseguiRicerca(
-                "SELECT * FROM DettaglioFornitore WHERE " + colonna + " = ?",
+                selectDettagliConEntita() + " WHERE df." + colonna + " = ?",
                 attribute,
                 null
         );
@@ -141,10 +173,53 @@ public class DettaglioFornitoreDAO {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    dettagli.add(mappaResultSet(rs));
+                    dettagli.add(mappaResultSetConEntita(rs));
                 }
             }
         }
         return dettagli;
+    }
+
+    private static String selectDettagliConEntita() {
+        return """
+                SELECT df.IDDettaglioFornitore, df.PrezzoFornito,
+                       f.IDFornitore AS F_IDFornitore,
+                       f.RagioneSociale AS F_RagioneSociale, f.IVA AS F_IVA,
+                       f.Telefono AS F_Telefono, f.Email AS F_Email,
+                       f.Indirizzo AS F_Indirizzo,
+                       p.IDProdotto AS P_IDProdotto, p.Nome AS P_Nome,
+                       p.Marca AS P_Marca, p.Descrizione AS P_Descrizione,
+                       p.Quantita AS P_Quantita, p.Prezzo AS P_Prezzo,
+                       p.Tipo AS P_Tipo
+                FROM DettaglioFornitore df
+                JOIN Fornitore f ON f.IDFornitore = df.IDFornitore
+                JOIN Prodotto p ON p.IDProdotto = df.IDProdotto
+                """;
+    }
+
+    private DettaglioFornitore mappaResultSetConEntita(ResultSet rs) throws SQLException {
+        Fornitore fornitore = new Fornitore(
+                rs.getInt("F_IDFornitore"),
+                rs.getString("F_RagioneSociale"),
+                rs.getString("F_IVA"),
+                rs.getString("F_Telefono"),
+                rs.getString("F_Email"),
+                rs.getString("F_Indirizzo")
+        );
+        Prodotto prodotto = new Prodotto(
+                rs.getInt("P_IDProdotto"),
+                rs.getString("P_Nome"),
+                rs.getString("P_Marca"),
+                rs.getString("P_Descrizione"),
+                rs.getInt("P_Quantita"),
+                rs.getBigDecimal("P_Prezzo"),
+                new model.Categoria(rs.getString("P_Tipo"))
+        );
+        return new DettaglioFornitore(
+                rs.getInt("IDDettaglioFornitore"),
+                fornitore,
+                rs.getBigDecimal("PrezzoFornito"),
+                prodotto
+        );
     }
 }

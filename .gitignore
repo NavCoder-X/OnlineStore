@@ -1,5 +1,9 @@
 ### IntelliJ IDEA ###
 out/
+/build/
+/.env
+/.env.*
+application-local.properties
 !**/src/main/**/out/
 !**/src/test/**/out/
 .kotlin

@@ -12,7 +12,7 @@ public class Cliente {
     private String passwordHash; // Hash Non la password reale
     private LocalDate dataRegistrazione; // verra gestita da sql
 
-    private static Cheker cheker = new Cheker();
+    private static final Cheker cheker = new Cheker();
 
     public Cliente(String nome, String cognome,LocalDate dataRegistrazione, String codiceFiscale, String email, String telefono, String passwordHash) {
         setNome(nome);
@@ -66,7 +66,7 @@ public class Cliente {
     public void setEmail(String email) {
         if(!cheker.validEmail(email))
             throw new IllegalArgumentException("email non valida");
-        this.email = email;
+        this.email = email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public String getCodiceFiscale() {
@@ -76,7 +76,7 @@ public class Cliente {
     public void setCodiceFiscale(String codiceFiscale) {
         if(!cheker.validCodiceFiscale(codiceFiscale))
             throw new IllegalArgumentException("CodiceFiscale non valido");
-        this.codiceFiscale = codiceFiscale;
+        this.codiceFiscale = codiceFiscale.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
     public String getTelefono() {

@@ -8,7 +8,7 @@ public class Fornitore {
     private String email;
     private String indirizzo;
 
-    private static Cheker cheker = new Cheker();
+    private static final Cheker cheker = new Cheker();
 
     public Fornitore(int idFornitore, String ragioneSociale, String IVA, String telefono, String email, String indirizzo) {
         setIdFornitore(idFornitore);
@@ -62,13 +62,13 @@ public class Fornitore {
     public void setIVA(String IVA) {
         if(!cheker.validIVA(IVA))
             throw new IllegalArgumentException("paritita IVA non valida");
-        this.IVA = IVA;
+        this.IVA = IVA.trim();
     }
 
     public void setEmail(String email) {
         if(!cheker.validEmail(email))
             throw new IllegalArgumentException("email non valida");
-        this.email = email;
+        this.email = email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     public void setIndirizzo(String indirizzo) {

@@ -1,6 +1,7 @@
 package model;
 
 import java.util.Objects;
+import java.util.Locale;
 
 public class Categoria {
     private final String tipo;
@@ -23,12 +24,13 @@ public class Categoria {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof Categoria categoria)) return false;
-        return Objects.equals(tipo.toLowerCase(), categoria.tipo.toLowerCase());
+        return Objects.equals(
+                tipo.toLowerCase(Locale.ROOT), categoria.tipo.toLowerCase(Locale.ROOT));
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(tipo.toLowerCase());
+        return Objects.hashCode(tipo.toLowerCase(Locale.ROOT));
     }
 
 }

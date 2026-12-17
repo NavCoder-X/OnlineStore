@@ -157,4 +157,48 @@ public class ProdottoDAO {
         }
         return prodotti;
     }
+
+
+    // permette di bloccare la riga del prodtto dopo averlo ottenuto finche non subira un update e non sara ottenibile finche non accade cio
+    public Prodotto findByIdForUpdate(int idProdotto) throws SQLException {
+        if (idProdotto <= 0) return null;
+
+        String sql = """
+                SELECT * FROM Prodotto
+                WHERE IDProdotto = ?
+                FOR UPDATE
+                """;
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idProdotto);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mappaResultSet(rs);
+                return null;
+            }
+        }
+    }
+
+    public Prodotto findByidForUpdate(int idProdotto) throws SQLException {
+        return findByIdForUpdate(idProdotto);
+    }
+
+    public ArrayList<Prodotto> findByFornitore(int idFornitore) throws SQLException {
+        if (idFornitore <= 0) return new ArrayList<>();
+
+        String sql = """
+                SELECT p.IDProdotto, p.Nome, p.Marca, p.Descrizione, p.Quantita, p.Prezzo, p.Tipo
+                FROM Prodotto p
+                JOIN DettaglioFornitore df ON df.IDProdotto = p.IDProdotto
+                WHERE df.IDFornitore = ?
+                ORDER BY p.Nome, p.IDProdotto
+                """;
+        ArrayList<Prodotto> prodotti = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, idFornitore);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) prodotti.add(mappaResultSet(rs));
+            }
+        }
+        return prodotti;
+    }
 }

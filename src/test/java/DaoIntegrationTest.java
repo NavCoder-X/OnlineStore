@@ -1,3 +1,5 @@
+package test;
+
 import dao.CategoriaDAO;
 import dao.ClienteDAO;
 import dao.DettaglioFornitoreDAO;
@@ -17,6 +19,7 @@ import model.Ordine;
 import model.Pagamento;
 import model.Prodotto;
 import model.STATO_PAGAMENTO;
+import security.PasswordHasher;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -25,14 +28,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-class Main {
+public class DaoIntegrationTest {
     public static void main(String[] args) throws Exception {
         String runId = UUID.randomUUID().toString().substring(0, 8);
         Categoria categoria = new Categoria("Categoria test " + runId);
         Cliente cliente = new Cliente(
                 "Mario", "Rossi", LocalDate.of(1990, 5, 12),
                 creaCodiceFiscale(), "cliente." + runId + "@example.com",
-                "3331234567", "hash-password-test"
+                "3331234567", PasswordHasher.hash("Password-Test-2026".toCharArray())
         );
         Fornitore fornitore = new Fornitore(
                 "Fornitore " + runId, creaNumero(11),

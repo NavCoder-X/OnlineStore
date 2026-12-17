@@ -16,8 +16,7 @@ import java.util.Map;
 
 public class PagamentoDAO {
     private final Connection connection;
-    // forma di difesa vs sql injection
-    // TODO : evitare sql injection via altre fonti
+    // Le colonne dinamiche sono ammesse solo tramite questa lista di allowlist.
     private static final Map<String, String> COLONNE_RICERCA = Map.of(
             "idpagamento", "IDPagamento",
             "time_stamp", "Time_stamp",
@@ -119,7 +118,8 @@ public class PagamentoDAO {
 
     public ArrayList<Pagamento> listPagamenti() throws SQLException {
         return eseguiRicerca(
-                "SELECT * FROM Pagamento ORDER BY Time_stamp DESC, IDPagamento DESC",
+                selectPagamentiConOrdine()
+                        + " ORDER BY p.Time_stamp DESC, p.IDPagamento DESC",
                 null,
                 null
         );
@@ -133,14 +133,25 @@ public class PagamentoDAO {
         if (colonna == null) {
             throw new IllegalArgumentException("Colonna di ricerca Pagamento non valida: " + tipo);
         }
-        return eseguiRicerca("SELECT * FROM Pagamento WHERE " + colonna + " = ?", attribute, null);
+        return eseguiRicerca(
+                selectPagamentiConOrdine() + " WHERE p." + colonna + " = ?", attribute, null);
     }
 
     public Pagamento findById(int idPagamento) throws SQLException {
         if (idPagamento <= 0) return null;
         ArrayList<Pagamento> risultati = eseguiRicerca(
-                "SELECT * FROM Pagamento WHERE IDPagamento = ?", null, idPagamento);
+                selectPagamentiConOrdine() + " WHERE p.IDPagamento = ?", null, idPagamento);
         return risultati.isEmpty() ? null : risultati.get(0);
+    }
+
+    public ArrayList<Pagamento> findByOrdine(int idOrdine) throws SQLException {
+        if (idOrdine <= 0) return new ArrayList<>();
+        return eseguiRicerca(
+                selectPagamentiConOrdine()
+                        + " WHERE p.IDOrdine = ? ORDER BY p.Time_stamp DESC, p.IDPagamento DESC",
+                null,
+                idOrdine
+        );
     }
 
     private ArrayList<Pagamento> eseguiRicerca(String sql, String valore, Integer id)
@@ -152,11 +163,63 @@ public class PagamentoDAO {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    pagamenti.add(mappaResultSet(rs));
+                    pagamenti.add(mappaResultSetConOrdine(rs));
                 }
             }
         }
         return pagamenti;
+    }
+
+    private static String selectPagamentiConOrdine() {
+        return """
+                SELECT p.IDPagamento, p.Time_stamp, p.Importo, p.Metodo, p.Stato,
+                       o.IDOrdine AS O_IDOrdine, o.Stato AS O_Stato,
+                       o.Time_stamp AS O_Time_stamp, o.PrezzoTot AS O_PrezzoTot,
+                       c.IDCliente AS C_IDCliente, c.Nome AS C_Nome,
+                       c.Cognome AS C_Cognome, c.CF AS C_CF,
+                       c.Email AS C_Email, c.Telefono AS C_Telefono,
+                       c.`password` AS C_Password, c.DataRegistrazione AS C_DataRegistrazione
+                FROM Pagamento p
+                JOIN Ordine o ON o.IDOrdine = p.IDOrdine
+                JOIN Cliente c ON c.IDCliente = o.IDCliente
+                """;
+    }
+
+    private Pagamento mappaResultSetConOrdine(ResultSet rs) throws SQLException {
+        java.sql.Date dataRegistrazione = rs.getDate("C_DataRegistrazione");
+        model.Cliente cliente = new model.Cliente(
+                rs.getInt("C_IDCliente"),
+                rs.getString("C_Nome"),
+                rs.getString("C_Cognome"),
+                dataRegistrazione == null ? null : dataRegistrazione.toLocalDate(),
+                rs.getString("C_CF"),
+                rs.getString("C_Email"),
+                rs.getString("C_Telefono"),
+                rs.getString("C_Password")
+        );
+        Timestamp ordineTimestamp = rs.getTimestamp("O_Time_stamp");
+        if (ordineTimestamp == null) {
+            throw new SQLException("Timestamp mancante per l'ordine " + rs.getInt("O_IDOrdine"));
+        }
+        Ordine ordine = new Ordine(
+                rs.getInt("O_IDOrdine"),
+                cliente,
+                rs.getBigDecimal("O_PrezzoTot"),
+                model.STATO.valueOf(
+                        rs.getString("O_Stato").replace(' ', '_').toUpperCase(Locale.ROOT)),
+                ordineTimestamp.toLocalDateTime()
+        );
+        Timestamp pagamentoTimestamp = rs.getTimestamp("Time_stamp");
+        return new Pagamento(
+                rs.getInt("IDPagamento"),
+                pagamentoTimestamp == null ? null : pagamentoTimestamp.toLocalDateTime(),
+                rs.getBigDecimal("Importo"),
+                METODO_PAGAMENTO.valueOf(
+                        rs.getString("Metodo").replace(' ', '_').toUpperCase(Locale.ROOT)),
+                STATO_PAGAMENTO.valueOf(
+                        rs.getString("Stato").replace(' ', '_').toUpperCase(Locale.ROOT)),
+                ordine
+        );
     }
 
     private static String valoreSql(String enumName) {

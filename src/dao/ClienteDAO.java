@@ -1,6 +1,7 @@
 package dao;
 
 import model.Cliente;
+import security.PasswordHasher;
 
 import java.sql.Connection;
 import java.sql.Date;
@@ -55,7 +56,7 @@ public class ClienteDAO {
     }
 
     public boolean inserisci(Cliente cliente) throws SQLException {
-        if (cliente == null) return false;
+        if (cliente == null || !PasswordHasher.isEncodedHash(cliente.getPasswordHash())) return false;
 
         String sql = """
                 INSERT INTO Cliente (Nome, Cognome, CF, Email, Telefono, `password`)
@@ -89,18 +90,18 @@ public class ClienteDAO {
     }
 
     public boolean update(Cliente cliente) throws SQLException {
-        if (cliente == null || cliente.getIdCliente() <= 0) return false;
+        if (cliente == null || cliente.getIdCliente() <= 0
+                || !PasswordHasher.isEncodedHash(cliente.getPasswordHash())) return false;
 
+        // non modifico data inquanto dato storico
         String sql = """
                 UPDATE Cliente
-                SET Nome = ?, Cognome = ?, CF = ?, Email = ?, Telefono = ?, `password` = ?,
-                    DataRegistrazione = ?
+                SET Nome = ?, Cognome = ?, CF = ?, Email = ?, Telefono = ?, `password` = ?
                 WHERE IDCliente = ?
                 """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             riempiPreparedStatement(ps, cliente);
-            ps.setDate(7, Date.valueOf(cliente.getDataRegistrazione()));
-            ps.setInt(8, cliente.getIdCliente());
+            ps.setInt(7, cliente.getIdCliente());
             return ps.executeUpdate() > 0;
         }
     }
